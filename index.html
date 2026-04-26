@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>BlockBlast - Batolecí období (vlastní hudba)</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1a3c2c 0%, #0e2a1e 100%);
+            font-family: 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 12px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-container {
+            background: #2e5e3e;
+            border-radius: 36px;
+            padding: 12px;
+            box-shadow: 0 12px 24px rgba(0,0,0,0.4);
+            max-width: 500px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .main-panel {
+            background: #f7eed9;
+            border-radius: 28px;
+            padding: 14px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .score-box {
+            background: #2c3e2b;
+            padding: 8px 16px;
+            border-radius: 40px;
+            color: #f9eec1;
+            font-weight: bold;
+            font-size: 1.3rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 8px;
+        }
+        .btn {
+            border: none;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: transform 0.05s;
+        }
+        .btn:active {
+            transform: scale(0.96);
+        }
+        .btn-reset {
+            background: #776b5d;
+            color: white;
+        }
+        .btn-shop {
+            background: #c28b3b;
+            color: white;
+        }
+        .btn-music {
+            background: #4a6a3b;
+            color: white;
+        }
+
+        .grid-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .board {
+            background: #faf2df;
+            border-radius: 20px;
+            padding: 10px;
+        }
+
+        canvas {
+            background-color: #fcf9f0;
+            border-radius: 16px;
+            display: block;
+            width: 100%;
+            height: auto;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .pieces-panel {
+            background: #e7dbbc;
+            border-radius: 24px;
+            padding: 12px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .pieces-title {
+            font-weight: bold;
+            color: #3b2a1f;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .pieces-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .piece-item {
+            background: #fff2df;
+            border-radius: 18px;
+            padding: 8px;
+            box-shadow: 0 5px 0 #aa9a7a;
+            cursor: pointer;
+            transition: 0.03s linear;
+            touch-action: manipulation;
+        }
+        .piece-item:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #aa9a7a;
+        }
+        .selected-piece {
+            background: #c7e9c0;
+            box-shadow: 0 0 0 3px #2e7d32;
+        }
+        .piece-item canvas {
+            width: 70px;
+            height: 70px;
+        }
+
+        .quiz-prompt {
+            background: #fff3cf;
+            border-radius: 28px;
+            padding: 14px;
+            margin-top: 16px;
+            text-align: center;
+            border-left: 6px solid #ff914d;
+        }
+        .quiz-question {
+            font-size: 0.95rem;
+            color: #2d3e2b;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .quiz-options {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin: 10px 0;
+        }
+        .quiz-btn {
+            background: #ffb347;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.8rem;
+            touch-action: manipulation;
+        }
+        .quiz-btn:active {
+            transform: scale(0.96);
+        }
+        .message {
+            font-size: 0.75rem;
+            color: #7a4d1a;
+            margin-top: 6px;
+        }
+
+        .info-text {
+            font-size: 0.7rem;
+            text-align: center;
+            margin-top: 10px;
+            color: #6b5a42;
+        }
+
+        /* FULLSCREEN OBCHOD */
+        .shop-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: visibility 0.2s, opacity 0.2s;
+        }
+        .shop-overlay.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .shop-fullscreen {
+            background: #f7eed9;
+            width: 92%;
+            max-width: 450px;
+            max-height: 85vh;
+            border-radius: 48px;
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            position: relative;
+        }
+        .shop-fullscreen .shop-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ffcd94;
+        }
+        .shop-fullscreen .shop-header h2 {
+            margin: 0;
+            font-size: 1.6rem;
+            color: #3b2a1f;
+        }
+        .close-shop {
+            background: #b96f30;
+            color: white;
+            border: none;
+            font-size: 1.3rem;
+            padding: 8px 18px;
+            border-radius: 60px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .close-shop:active {
+            transform: scale(0.96);
+        }
+        .shop-items-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        .shop-card-full {
+            background: white;
+            border-radius: 28px;
+            padding: 12px;
+            width: 130px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.05s linear;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        }
+        .shop-card-full:active {
+            transform: scale(0.96);
+        }
+        .shop-card-full.disabled {
+            opacity: 0.5;
+            filter: grayscale(0.3);
+        }
+        .shop-preview-full {
+            width: 90px;
+            height: 90px;
+            margin: 0 auto 10px;
+            border-radius: 20px;
+            background-size: cover;
+        }
+        .shop-name-full {
+            font-weight: bold;
+            font-size: 1rem;
+            margin: 6px 0;
+        }
+        .shop-price-full {
+            color: #d48d2b;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        .shop-message {
+            text-align: center;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e7dbbc;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c28b3b;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="main-panel">
+        <div class="top-bar">
+            <div class="score-box">⭐ <span id="scoreValue">0</span></div>
+            <div class="btn-group">
+                <button class="btn btn-music" id="musicToggleBtn">🔇 Hudba vyp</button>
+                <button class="btn btn-shop" id="openShopBtn">🛒 Obchod</button>
+                <button class="btn btn-reset" id="resetGameBtn">🔄 Nová</button>
+            </div>
+        </div>
+
+        <div class="grid-area">
+            <div class="board">
+                <canvas id="boardCanvas" width="360" height="360" style="width:100%; height:auto; max-width:360px; aspect-ratio:1/1"></canvas>
+            </div>
+            <div class="pieces-panel">
+                <div class="pieces-title">📦 TVARY (klikni → pak na plochu)</div>
+                <div class="pieces-container" id="piecesContainer"></div>
+            </div>
+        </div>
+
+        <div class="quiz-prompt">
+            <div class="quiz-question" id="questionText">Vyber tvar a klikni na plochu...</div>
+            <div class="quiz-options" id="optionsDiv"></div>
+            <div class="message" id="quizMessage"></div>
+        </div>
+        <div class="info-text">🎓 Správná odpověď = potvrzení kostky | 🔊 Hudbu zapneš tlačítkem nahoře</div>
+    </div>
+</div>
+
+<!-- FULLSCREEN OBCHOD -->
+<div id="shopOverlay" class="shop-overlay">
+    <div class="shop-fullscreen">
+        <div class="shop-header">
+            <h2>🌟 OBCHOD 🌟</h2>
+            <button class="close-shop" id="closeShopBtn">✕ Zavřít</button>
+        </div>
+        <div class="shop-items-grid" id="shopItemsGrid"></div>
+        <div class="shop-message" id="shopMsgOverlay"></div>
+    </div>
+</div>
+
+<script>
+    // ==================== HUDBA Z MP3 SOUBORU ====================
+    // Soubor musí být ve stejné složce a jmenovat se "hudba.mp3"
+    let backgroundMusic = null;
+    let musicPlaying = false;
+    
+    function initMusic() {
+        backgroundMusic = new Audio('hudba.mp3');
+        backgroundMusic.loop = true;
+        backgroundMusic.volume = 0.4;
+        backgroundMusic.load();
+    }
+    
+    function startMusic() {
+        if(backgroundMusic && !musicPlaying) {
+            backgroundMusic.play().then(() => {
+                musicPlaying = true;
+                document.getElementById('musicToggleBtn').innerHTML = '🎵 Hudba zap';
+            }).catch(e => {
+                console.log("Pro přehrání musí uživatel nejprve interagovat se stránkou");
+                document.getElementById('musicToggleBtn').innerHTML = '🔇 Hudba (klikni)';
+            });
+        }
+    }
+    
+    function stopMusic() {
+        if(backgroundMusic && musicPlaying) {
+            backgroundMusic.pause();
+            musicPlaying = false;
+            document.getElementById('musicToggleBtn').innerHTML = '🔇 Hudba vyp';
+        }
+    }
+    
+    function toggleMusic() {
+        if(!backgroundMusic) initMusic();
+        if(musicPlaying) stopMusic();
+        else startMusic();
+    }
+    
+    // ==================== KONFIGURACE HRY ====================
+    const BOARD_SIZE = 8;
+    let board = Array(BOARD_SIZE).fill().map(() => Array(BOARD_SIZE).fill(0));
+    let score = 0;
+    let currentPieces = [];
+    let selectedPieceIndex = null;
+    let waitingForQuiz = false;
+    let pendingPlacement = null;
+    let currentQuestionObj = null;
+    let previewPiece = null;
+
+    // ==================== 60+ OTÁZEK (strany 1-14) ====================
+    const questionBank = [
+        { text: "Podle Freuda batolecí období odpovídá vývojově:", options: ["Falické období", "Anální období", "Latentní období"], correct: 1 },
+        { text: "Jaké stadium podle Eriksona nastává v batolecím věku?", options: ["Důvěra vs. nedůvěra", "Autonomie vs. stud", "Iniciativa vs. vina"], correct: 1 },
+        { text: "Batolecí období trvá přibližně:", options: ["0-1 rok", "1-3 roky", "3-6 let"], correct: 1 },
+        { text: "Jaký rys patří k batolecímu období?", options: ["Klidný rozvoj", "Bouřlivý rozvoj osobnosti", "Rychlý růst vlasů"], correct: 1 },
+        { text: "Co batole zvládá v rámci sebeobsluhy do 3 let?", options: ["Samostatné vaření", "Základní sebeobsluha", "Řízení auta"], correct: 1 },
+        { text: "První emancipace znamená:", options: ["Od sourozenců", "Uvolňování vazby s matkou", "Nástup do školy"], correct: 1 },
+        { text: "Období prvního vzdoru nastává:", options: ["1-2 roky", "2-3 roky", "kolem 4 let"], correct: 1 },
+        { text: "Mléčný chrup je kompletní v:", options: ["1 roce", "2 letech", "3 letech"], correct: 1 },
+        { text: "Hmotnost mozku dospělého je:", options: ["0,5 kg", "1,3-1,4 kg", "2,5 kg"], correct: 1 },
+        { text: "Počet zubů mléčného chrupu:", options: ["20", "24", "28"], correct: 0 },
+        { text: "Lezení po schodech ve 2 letech:", options: ["Střídá nohy", "Přisouvá nohy, přidržuje se", "Plazí se"], correct: 1 },
+        { text: "Lezení po schodech ve 3 letech:", options: ["Střídá nohy", "Pouze po čtyřech", "Nejisté přisouvání"], correct: 0 },
+        { text: "Klešťový úchop se objevuje kolem:", options: ["6 měsíců", "12-18 měsíců", "2-3 let"], correct: 1 },
+        { text: "18-24 měsíců - co batole zvládá?", options: ["Staví věž, čmárá", "Píše slova", "Navléká jehlu"], correct: 0 },
+        { text: "2-3 roky - co batole dokáže?", options: ["Kreslí čáry a kruhy", "Nakreslí dům", "Píše psacím"], correct: 0 },
+        { text: "Pasivní vs aktivní slovník:", options: ["Pomalejší", "Rychlejší porozumění", "Stejné tempo"], correct: 1 },
+        { text: "Vlastní slova tvořená batoletem se nazývají:", options: ["Neologismy", "Idiomorfy", "Echolálie"], correct: 1 },
+        { text: "Ve dvou letech se batole typicky ptá:", options: ["Proč?", "Co to je?", "Kdy?"], correct: 1 },
+        { text: "Ve třech letech používá otázku:", options: ["Proč?", "Kdo?", "Kam?"], correct: 0 },
+        { text: "Mluvení v první osobě (Já) začíná kolem:", options: ["1 rok", "2-3 roky", "4 roky"], correct: 1 },
+        { text: "Co je to idiomorfa?", options: ["Cizí slovo", "Vlastní slovo dítěte", "Druh hračky"], correct: 1 },
+        { text: "Jaká je průměrná hmotnost batolete?", options: ["10 kg", "13 kg", "16 kg"], correct: 1 },
+        { text: "Mozek batolete dosahuje % hmotnosti dospělého:", options: ["60%", "80%", "95%"], correct: 1 },
+        { text: "Kdy batole začíná používat lžíci?", options: ["12-18 měsíců", "2 roky", "3 roky"], correct: 0 },
+        { text: "Co je to vzdor v batolecím období?", options: ["Poslušnost", "Negativismus, odpor", "Radost z učení"], correct: 1 },
+        { text: "Emancipace v batolecím věku znamená:", options: ["Osamostatňování", "Přilnutí k matce", "Nástup do školky"], correct: 0 },
+        { text: "Jaký je rozvoj řeči mezi 1-3 rokem?", options: ["Závratný", "Žádný", "Pomalý"], correct: 0 },
+        { text: "Co je klešťový úchop?", options: ["Úchop celou rukou", "Palec a ukazováček", "Úchop pěsti"], correct: 1 },
+        { text: "Stavění věže z kostek batole zvládá kolem:", options: ["12 měsíců", "18-24 měsíců", "3 let"], correct: 1 },
+        { text: "Kreslení čar a kruhů batole zvládá:", options: ["1 rok", "2-3 roky", "4 roky"], correct: 1 },
+        { text: "Co podporuje rozvoj motoriky batolete?", options: ["Důvěra a podpora", "Kritika", "Izolace"], correct: 0 },
+        { text: "Jaký je průměrný věk dokončení mléčného chrupu?", options: ["1 rok", "2 roky", "3 roky"], correct: 1 },
+        { text: "Jak se projevuje období vzdoru?", options: ["Poslušnost", "Negativismus, odmlouvání", "Nadměrný spánek"], correct: 1 },
+        { text: "Batole ve 2 letech umí:", options: ["Běhat, skákat", "Psát", "Číst"], correct: 0 },
+        { text: "Kdy batole začíná používat vidličku?", options: ["1 rok", "2-3 roky", "4 roky"], correct: 1 },
+        { text: "Co umí batole v oblasti jemné motoriky ve 2 letech?", options: ["Navlékat korálky", "Zapínat knoflíky", "Oba úkony"], correct: 0 },
+        { text: "Hrubá motorika batolete zahrnuje:", options: ["Chůze, běh, skákání", "Malování", "Stavění kostek"], correct: 0 },
+        { text: "Kdy batole začíná chodit po schodech bez přidržování?", options: ["1 rok", "2 roky", "3 roky"], correct: 1 },
+        { text: "Jak batole vyjadřuje své potřeby nejprve?", options: ["Jednoslovně", "Větami", "Posunky"], correct: 0 },
+        { text: "Kdy batole začíná klást otázku 'Proč?'?", options: ["1 rok", "3 roky", "4 roky"], correct: 1 },
+        { text: "Co je to senzomotorické období podle Piageta?", options: ["Poznání smysly", "Logické myšlení", "Abstraktní myšlení"], correct: 0 },
+        { text: "Co je to předoperační období podle Piageta?", options: ["Egocentrismus", "Logické operace", "Abstrakce"], correct: 0 },
+        { text: "Kdy batole zvládá zapínat knoflíky?", options: ["1 rok", "2-3 roky", "4-5 let"], correct: 1 },
+        { text: "Co je typické pro kresbu batolete?", options: ["Čáranice", "Obrazce", "Realistické postavy"], correct: 0 },
+        { text: "Kdy batole začíná chápat pojem 'já'?", options: ["1 rok", "2-3 roky", "5 let"], correct: 1 },
+        { text: "Jak se projevuje egocentrismus batolete?", options: ["Vidí svět jen ze svého pohledu", "Dělí se o hračky", "Pomáhá druhým"], correct: 0 },
+        { text: "Co je to separační úzkost?", options: ["Strach z odloučení", "Radost z odloučení", "Lhostejnost"], correct: 0 }
+    ];
+
+    // ==================== POZADÍ A OBCHOD ====================
+    let activeBackground = null;
+    const backgrounds = {
+        default: { name: "Klasické", price: 0, style: "#fcf9f0", pattern: null },
+        rose: { name: "Růžové", price: 50, style: "#ffe4ec", pattern: null },
+        yellow: { name: "Žluté", price: 100, style: "#fff0b5", pattern: null },
+        flower: { name: "Kytičky", price: 150, style: "#f5e3cb", pattern: "flower" },
+        blue: { name: "Modré", price: 60, style: "#cfe7ff", pattern: null },
+        panda: { name: "Pandy", price: 170, style: "#e2f0e6", pattern: "panda" }
+    };
+    const shopItemsList = [
+        { id: "rose", ...backgrounds.rose },
+        { id: "yellow", ...backgrounds.yellow },
+        { id: "flower", ...backgrounds.flower },
+        { id: "blue", ...backgrounds.blue },
+        { id: "panda", ...backgrounds.panda }
+    ];
+    let purchasedBackgrounds = new Set();
+
+    function drawPattern(ctx, width, height, patternType) {
+        if(patternType === "flower") {
+            ctx.fillStyle = "#ffb7c5";
+            for(let i=0;i<50;i++){
+                ctx.beginPath();
+                ctx.arc(12 + (i*43)%width, 15 + (i*27)%height, 4, 0, Math.PI*2);
+                ctx.fill();
+            }
+            ctx.fillStyle = "#ffde6e";
+            for(let i=0;i<35;i++){
+                ctx.beginPath();
+                ctx.arc(30 + (i*51)%width, 40 + (i*33)%height, 3, 0, Math.PI*2);
+                ctx.fill();
+            }
+        } else if(patternType === "panda") {
+            ctx.fillStyle = "#3a3a3a";
+            for(let i=0;i<20;i++){
+                ctx.beginPath();
+                ctx.ellipse(18 + (i*67)%(width-40), 25 + (i*43)%(height-40), 5, 7, 0, 0, Math.PI*2);
+                ctx.fill();
+                ctx.fillStyle = "white";
+                ctx.beginPath();
+                ctx.arc(15 + (i*67)%(width-40), 22 + (i*43)%(height-40), 2, 0, Math.PI*2);
+                ctx.fill();
+                ctx.fillStyle = "#3a3a3a";
+            }
+        }
+    }
+
+    function drawBoardWithPreview() {
+        const canvas = document.getElementById('boardCanvas');
+        const ctx = canvas.getContext('2d');
+        const size = 360;
+        const cell = size / BOARD_SIZE;
+        
+        if(activeBackground && backgrounds[activeBackground]) {
+            const bg = backgrounds[activeBackground];
+            ctx.fillStyle = bg.style;
+            ctx.fillRect(0,0,size,size);
+            if(bg.pattern === "flower") drawPattern(ctx, size, size, "flower");
+            if(bg.pattern === "panda") drawPattern(ctx, size, size, "panda");
+        } else {
+            ctx.fillStyle = "#fcf9f0";
+            ctx.fillRect(0,0,size,size);
+        }
+        
+        for(let i=0;i<BOARD_SIZE;i++){
+            for(let j=0;j<BOARD_SIZE;j++){
+                let x=j*cell, y=i*cell;
+                if(board[i][j]===1){
+                    ctx.fillStyle = "#a5d6a5";
+                    ctx.fillRect(x,y,cell-1,cell-1);
+                    ctx.fillStyle = "#6b8c5c";
+                    ctx.fillRect(x+2,y+2,cell-5,cell-5);
+                } else {
+                    ctx.fillStyle = "rgba(255,255,240,0.2)";
+                    ctx.fillRect(x,y,cell-1,cell-1);
+                    ctx.strokeStyle = "#ddceb2";
+                    ctx.strokeRect(x,y,cell-1,cell-1);
+                }
+            }
+        }
+        
+        if(previewPiece) {
+            ctx.globalAlpha = 0.5;
+            const shape = previewPiece.shape;
+            for(let p of shape){
+                const r = previewPiece.row + p[0];
+                const c = previewPiece.col + p[1];
+                if(r>=0 && r<BOARD_SIZE && c>=0 && c<BOARD_SIZE && board[r][c] === 0){
+                    let x = c*cell, y = r*cell;
+                    ctx.fillStyle = "#ffb347";
+                    ctx.fillRect(x,y,cell-1,cell-1);
+                    ctx.fillStyle = "#e09d42";
+                    ctx.fillRect(x+2,y+2,cell-5,cell-5);
+                }
+            }
+            ctx.globalAlpha = 1;
+        }
+    }
+
+    // ==================== TVARY ====================
+    const shapesLibrary = [
+        [[0,0]], [[0,0],[0,1]], [[0,0],[1,0]], [[0,0],[0,1],[0,2]], [[0,0],[1,0],[2,0]],
+        [[0,0],[0,1],[1,0]], [[0,0],[0,1],[1,1]], [[0,0],[1,0],[1,1]], [[0,1],[1,0],[1,1]], [[0,0],[1,0],[1,1],[0,1]]
+    ];
+    const uniqueShapes = [];
+    const keyMap = new Map();
+    for(let s of shapesLibrary) {
+        const sorted = [...s].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+        const key = JSON.stringify(sorted);
+        if(!keyMap.has(key)) { keyMap.set(key, s); uniqueShapes.push(s); }
+    }
+
+    function getRandomPieces(count=3) {
+        let shuffled = [...uniqueShapes];
+        for(let i=shuffled.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [shuffled[i], shuffled[j]]=[shuffled[j], shuffled[i]]; }
+        return shuffled.slice(0,count).map(shape => ({ shape: shape.map(p => [...p]) }));
+    }
+
+    function renderPieces() {
+        const container = document.getElementById('piecesContainer');
+        container.innerHTML = '';
+        currentPieces.forEach((piece, idx) => {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'piece-item' + (selectedPieceIndex === idx ? ' selected-piece' : '');
+            const canvas = document.createElement('canvas');
+            canvas.width = 80; canvas.height = 80;
+            const ctx = canvas.getContext('2d');
+            const shape = piece.shape;
+            let maxRow=0, maxCol=0;
+            shape.forEach(([r,c])=>{maxRow=Math.max(maxRow,r); maxCol=Math.max(maxCol,c);});
+            const cell = 24;
+            const offX = (canvas.width - (maxCol+1)*cell)/2;
+            const offY = (canvas.height - (maxRow+1)*cell)/2;
+            ctx.fillStyle = "#e7cba5";
+            ctx.fillRect(0,0,canvas.width,canvas.height);
+            for(let p of shape){
+                ctx.fillStyle = "#f0a54b";
+                ctx.fillRect(offX + p[1]*cell, offY + p[0]*cell, cell-3, cell-3);
+                ctx.fillStyle = "#cc8230";
+                ctx.fillRect(offX + p[1]*cell+2, offY + p[0]*cell+2, cell-7, cell-7);
+            }
+            wrapper.appendChild(canvas);
+            wrapper.ontouchstart = (e) => { e.preventDefault(); if(!waitingForQuiz){ selectedPieceIndex = idx; renderPieces(); clearPreview(); } };
+            wrapper.onclick = () => { if(!waitingForQuiz){ selectedPieceIndex = idx; renderPieces(); clearPreview(); } };
+            container.appendChild(wrapper);
+        });
+    }
+
+    function clearPreview() { previewPiece = null; drawBoardWithPreview(); }
+    function showMsg(msg, isError=false, target="quizMessage"){
+        const msgDiv = document.getElementById(target);
+        if(msgDiv) { msgDiv.innerText = msg; msgDiv.style.color = isError ? "#b13e3e" : "#3b6e3e"; setTimeout(()=>{ if(msgDiv.innerText === msg) msgDiv.innerText = ""; }, 1800); }
+    }
+
+    function canPlaceWithBoard(shape, row, col) {
+        for(let p of shape){
+            const r = row + p[0], c = col + p[1];
+            if(r<0 || r>=BOARD_SIZE || c<0 || c>=BOARD_SIZE || board[r][c] === 1) return false;
+        }
+        return true;
+    }
+
+    function commitPlacementFinal(pieceIndex, row, col) {
+        const shape = currentPieces[pieceIndex].shape;
+        for(let p of shape) board[row + p[0]][col + p[1]] = 1;
+        currentPieces.splice(pieceIndex,1);
+        if(currentPieces.length===0) currentPieces.push(...getRandomPieces(3));
+        selectedPieceIndex = null;
+        clearPreview();
+        drawBoardWithPreview();
+        renderPieces();
+        let rowsCleared = 0, colsCleared = 0;
+        for(let i=0; i<BOARD_SIZE; i++) if(board[i].every(cell=>cell===1)){ rowsCleared++; for(let j=0;j<BOARD_SIZE;j++) board[i][j]=0; }
+        for(let j=0; j<BOARD_SIZE; j++) { let full=true; for(let i=0;i<BOARD_SIZE;i++) if(board[i][j]!==1){ full=false; break;} if(full){ colsCleared++; for(let i=0;i<BOARD_SIZE;i++) board[i][j]=0; } }
+        let addScore = (rowsCleared+colsCleared)*10;
+        if(addScore>0){ score += addScore; document.getElementById('scoreValue').innerText = score; showMsg(`+${addScore} bodů (${rowsCleared} řad, ${colsCleared} sloupců)`); }
+        drawBoardWithPreview();
+    }
+
+    function startQuizForPlacement(pieceIndex, row, col, shape) {
+        if(waitingForQuiz) return;
+        waitingForQuiz = true;
+        pendingPlacement = { pieceIndex, row, col, shape };
+        const randomIndex = Math.floor(Math.random() * questionBank.length);
+        currentQuestionObj = questionBank[randomIndex];
+        document.getElementById('questionText').innerHTML = "❓ " + currentQuestionObj.text;
+        const optsDiv = document.getElementById('optionsDiv');
+        optsDiv.innerHTML = '';
+        currentQuestionObj.options.forEach((opt, idx) => {
+            const btn = document.createElement('button'); btn.innerText = opt; btn.className = 'quiz-btn';
+            btn.ontouchstart = (e) => e.preventDefault();
+            btn.onclick = () => {
+                if(idx === currentQuestionObj.correct) {
+                    document.getElementById('quizMessage').innerHTML = "✅ Správně!";
+                    optsDiv.innerHTML = '';
+                    if(pendingPlacement) commitPlacementFinal(pendingPlacement.pieceIndex, pendingPlacement.row, pendingPlacement.col);
+                    pendingPlacement = null; waitingForQuiz = false; currentQuestionObj = null;
+                    document.getElementById('questionText').innerHTML = "Vyber tvar a klikni na plochu...";
+                } else {
+                    document.getElementById('quizMessage').innerHTML = "❌ Špatně! Zkus stejnou otázku znovu.";
+                    document.getElementById('quizMessage').style.color = "#b13e3e";
+                }
+            };
+            optsDiv.appendChild(btn);
+        });
+    }
+
+    const canvas = document.getElementById('boardCanvas');
+    function handleCanvasTap(e) {
+        e.preventDefault();
+        if(waitingForQuiz) { showMsg("Nejprve odpověz na otázku!", true); return; }
+        if(selectedPieceIndex === null){ showMsg("Vyber tvar vpravo!", true); return; }
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width, scaleY = canvas.height / rect.height;
+        let clientX, clientY;
+        if(e.touches) { clientX = e.touches[0].clientX; clientY = e.touches[0].clientY; } 
+        else { clientX = e.clientX; clientY = e.clientY; }
+        const mouseX = (clientX - rect.left) * scaleX, mouseY = (clientY - rect.top) * scaleY;
+        const cellSize = 360 / BOARD_SIZE;
+        const col = Math.floor(mouseX / cellSize), row = Math.floor(mouseY / cellSize);
+        if(row>=0 && row<BOARD_SIZE && col>=0 && col<BOARD_SIZE){
+            const shape = currentPieces[selectedPieceIndex].shape;
+            if(canPlaceWithBoard(shape, row, col)){
+                previewPiece = { shape: shape, row: row, col: col, pieceIndex: selectedPieceIndex };
+                drawBoardWithPreview();
+                const pieceIdx = selectedPieceIndex; const r = row, c = col;
+                selectedPieceIndex = null; renderPieces();
+                startQuizForPlacement(pieceIdx, r, c, shape);
+            } else { showMsg("Sem nelze umístit!", true); }
+        }
+    }
+    canvas.addEventListener('click', handleCanvasTap);
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleCanvasTap(e); });
+
+    // OBCHOD
+    function drawPatternSmall(ctx, w, h, type) {
+        if(type === "flower") { ctx.fillStyle = "#ffb7c5"; for(let i=0;i<25;i++){ ctx.beginPath(); ctx.arc(10+(i*37)%w, 15+(i*23)%h, 3, 0, Math.PI*2); ctx.fill(); } }
+        else if(type === "panda") { ctx.fillStyle = "#3a3a3a"; for(let i=0;i<10;i++){ ctx.beginPath(); ctx.ellipse(15+(i*51)%(w-30), 20+(i*33)%(h-30), 4, 6, 0, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(13+(i*51)%(w-30), 18+(i*33)%(h-30), 2, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#3a3a3a"; } }
+    }
+    function renderShopFullscreen() {
+        const grid = document.getElementById('shopItemsGrid'); if(!grid) return; grid.innerHTML = '';
+        shopItemsList.forEach(item => {
+            const card = document.createElement('div'); card.className = 'shop-card-full'; if(purchasedBackgrounds.has(item.id)) card.classList.add('disabled');
+            const preview = document.createElement('div'); preview.className = 'shop-preview-full';
+            if(item.pattern === "flower" || item.pattern === "panda") {
+                const cv = document.createElement('canvas'); cv.width = 90; cv.height = 90; const ctx = cv.getContext('2d'); ctx.fillStyle = item.style; ctx.fillRect(0,0,90,90); drawPatternSmall(ctx, 90, 90, item.pattern);
+                preview.style.backgroundImage = `url(${cv.toDataURL()})`; preview.style.backgroundSize = "cover";
+            } else { preview.style.backgroundColor = item.style; }
+            const nameSpan = document.createElement('div'); nameSpan.className = 'shop-name-full'; nameSpan.innerText = item.name;
+            const priceSpan = document.createElement('div'); priceSpan.className = 'shop-price-full'; priceSpan.innerText = `⭐ ${item.price}`;
+            card.appendChild(preview); card.appendChild(nameSpan); card.appendChild(priceSpan);
+            if(!purchasedBackgrounds.has(item.id)) {
+                card.onclick = () => { if(score >= item.price) { score -= item.price; document.getElementById('scoreValue').innerText = score; purchasedBackgrounds.add(item.id); activeBackground = item.id; drawBoardWithPreview(); showMsg(`Koupeno "${item.name}"!`, false, "shopMsgOverlay"); renderShopFullscreen(); } else { showMsg(`❌ Nedostatek ⭐! Chybí ${item.price - score}`, true, "shopMsgOverlay"); } };
+            } else { card.onclick = () => { activeBackground = item.id; drawBoardWithPreview(); showMsg(`✨ Aktivní pozadí: "${item.name}"`, false, "shopMsgOverlay"); }; }
+            grid.appendChild(card);
+        });
+    }
+    function openShop() { renderShopFullscreen(); document.getElementById('shopOverlay').classList.add('active'); }
+    function closeShop() { document.getElementById('shopOverlay').classList.remove('active'); }
+
+    function resetGame() {
+        board = Array(BOARD_SIZE).fill().map(()=>Array(BOARD_SIZE).fill(0)); score = 0; document.getElementById('scoreValue').innerText = "0";
+        currentPieces = getRandomPieces(3); selectedPieceIndex = null; waitingForQuiz = false; pendingPlacement = null; previewPiece = null; currentQuestionObj = null;
+        document.getElementById('optionsDiv').innerHTML = ''; document.getElementById('questionText').innerHTML = "Vyber tvar a klikni na plochu..."; document.getElementById('quizMessage').innerHTML = '';
+        drawBoardWithPreview(); renderPieces();
+    }
+
+    initMusic();
+    document.getElementById('musicToggleBtn').addEventListener('click', toggleMusic);
+    document.getElementById('resetGameBtn').addEventListener('click', resetGame);
+    document.getElementById('openShopBtn').addEventListener('click', openShop);
+    document.getElementById('closeShopBtn').addEventListener('click', closeShop);
+    document.getElementById('shopOverlay').addEventListener('click', (e) => { if(e.target === document.getElementById('shopOverlay')) closeShop(); });
+    resetGame();
+</script>
+</body>
+</html>
